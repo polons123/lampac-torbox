@@ -1,6 +1,6 @@
 --- a/wwwroot/lampa-main/app.min.js
 +++ b/wwwroot/lampa-main/app.min.js
-@@ -16874,12 +16874,26 @@
+@@ -18064,12 +18064,26 @@
      return loadPart;
    }
 
@@ -21,25 +21,25 @@
 +
    function full$4() {
      var params = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
-     var oncomplite = arguments.length > 1 ? arguments[1] : undefined;
+     var oncomplete = arguments.length > 1 ? arguments[1] : undefined;
      var onerror = arguments.length > 2 ? arguments[2] : undefined;
 -    var status = new Status(9);
--    status.onComplite = oncomplite;
-+    var status = fullCardStatus(oncomplite, arguments[3]);
+-    status.onComplite = oncomplete;
++    var status = fullCardStatus(oncomplete, arguments[3]);
      var image_language = (Storage.field('tmdb_lang') || 'en').split(/[-_]/)[0];
      var image_languages = [image_language, 'en', 'null'].filter(function (language, index, list) {
        return list.indexOf(language) == index;
-@@ -16894,7 +16908,8 @@
+@@ -18084,7 +18098,8 @@
          json.imdb_id = json.external_ids.imdb_id;
        }
 
 -      if (!((_json$overview = json.overview) !== null && _json$overview !== void 0 && _json$overview.trim()) && Storage.field('tmdb_lang') !== 'en') {
 +      var needsOverview = !((_json$overview = json.overview) !== null && _json$overview !== void 0 && _json$overview.trim()) && Storage.field('tmdb_lang') !== 'en';
 +      if (needsOverview) {
-         get$d(params.method + '/' + params.id, {
+         get$c(params.method + '/' + params.id, {
            langs: 'en'
          }, function (enjson) {
-@@ -16902,8 +16917,11 @@
+@@ -18092,8 +18107,11 @@
 
            if ((_enjson$overview = enjson.overview) !== null && _enjson$overview !== void 0 && _enjson$overview.trim()) json.overview = enjson.overview;
            status.need--;
@@ -53,7 +53,7 @@
            life: day$1 * 7
          });
        } else status.need--;
-@@ -16926,10 +16944,11 @@
+@@ -18116,10 +18134,11 @@
          });
        } else status.need--;
 
@@ -64,21 +64,21 @@
 -      status.error();
 +      status.stop();
 +      if (onerror) onerror({ empty: true });
-+      else oncomplite({});
++      else oncomplete({});
      }, {
        life: day$1 * 7
      });
-@@ -40659,8 +40678,7 @@
+@@ -43294,8 +43313,7 @@
    }
 
-   function full$1(params, oncomplite, onerror) {
+   function full$1(params, oncomplete, onerror) {
 -    var status = new Status(9);
--    status.onComplite = oncomplite;
-+    var status = fullCardStatus(oncomplite, arguments[3]);
+-    status.onComplite = oncomplete;
++    var status = fullCardStatus(oncomplete, arguments[3]);
      if (Utils$1.dcma(params.method, params.id)) return onerror();
      var image_language = (Storage.field('tmdb_lang') || 'en').split(/[-_]/)[0];
      var image_languages = [image_language, 'en', 'null'].filter(function (language, index, list) {
-@@ -40672,7 +40690,8 @@
+@@ -43307,7 +43325,8 @@
        if (json.status_code) return status.stop(), onerror();
        json.source = 'cub';
 
@@ -88,7 +88,7 @@
          TMDB.get(params.method + '/' + params.id, {
            langs: 'en'
          }, function (enjson) {
-@@ -40680,8 +40699,11 @@
+@@ -43315,8 +43334,11 @@
 
            if ((_enjson$overview = enjson.overview) !== null && _enjson$overview !== void 0 && _enjson$overview.trim()) json.overview = enjson.overview;
            status.need--;
@@ -102,7 +102,7 @@
            life: day * 7
          });
        } else status.need--;
-@@ -40704,10 +40726,11 @@
+@@ -43339,10 +43361,11 @@
          });
        } else status.need--;
 
@@ -113,20 +113,20 @@
 -      status.error();
 +      status.stop();
 +      if (onerror) onerror({ empty: true });
-+      else oncomplite({});
++      else oncomplete({});
      }, {
        life: day * 7
      });
-@@ -41046,7 +41069,7 @@
+@@ -43681,7 +43704,7 @@
      var params = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
-     var oncomplite = arguments.length > 1 ? arguments[1] : undefined;
+     var oncomplete = arguments.length > 1 ? arguments[1] : undefined;
      var onerror = arguments.length > 2 ? arguments[2] : undefined;
--    source(params).full(params, oncomplite, onerror);
-+    source(params).full(params, oncomplite, onerror, arguments[3]);
+-    source(params).full(params, oncomplete, onerror);
++    source(params).full(params, oncomplete, onerror, arguments[3]);
    }
    /**
     * Главный поиск
-@@ -43868,6 +43891,16 @@
+@@ -46616,6 +46639,16 @@
        var _this = this;
 
        var videos = this.data.videos;
@@ -143,7 +143,7 @@
 
        if (!this.data.movie.adult && videos && videos.results.length && !window.lampa_settings.disable_features.trailers) {
          this.html.find('.view--trailer').on('hover:enter', function () {
-@@ -44058,7 +44091,11 @@
+@@ -46806,7 +46839,11 @@
        var _this = this;
 
        if (!Storage.field('card_interfice_reactions') || window.lampa_settings.disable_features.reactions) return this.html.find('.full-start-new__reactions, .button--reaction').remove();
@@ -156,7 +156,7 @@
 
        var vote = function vote(type) {
          var add = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : false;
-@@ -44084,6 +44121,7 @@
+@@ -46832,6 +46869,7 @@
            reactions.sort(function (a, b) {
              return a.counter > b.counter ? -1 : a.counter < b.counter ? 1 : 0;
            });
@@ -164,7 +164,7 @@
            reactions_body.empty();
            reactions.forEach(function (r) {
              var reaction = document.createElement('div'),
-@@ -45505,7 +45543,121 @@
+@@ -48275,7 +48313,121 @@
          cub_button: true
        }
      });
@@ -286,38 +286,38 @@
        onCreate: function onCreate() {
          var _this = this;
 
-@@ -45513,7 +45665,9 @@
-         this.view = 3;
-         this.rows = ['start', 'description'];
-         this.html.addClass('layer--wheight');
+@@ -48291,7 +48443,9 @@
+       onLoadFull: function onLoadFull() {
+         var _this2 = this;
+
 -        Api.full(object, function (data) {
 +        function openCard(data) {
 +          if (destroyed || opened) return;
 +          opened = true;
-           if (!data.movie) return _this.emit('error', {
+           if (!data.movie) return _this2.emit('error', {
              empty: true
            }); // Добавляем в пропсы данные
-@@ -45546,7 +45700,7 @@
+@@ -48328,7 +48482,7 @@
 
-           var watch = Utils$1.canWatchChildren(TMDB.parsePG(data.movie), permit.profile.age); // Ищем по ключевым словам, есть ли в фильме тематика для взрослых
+           var events = watch && !_this2.kinopoisk; // Ищем по ключевым словам, есть ли в фильме тематика для взрослых
 
 -          var adult_block = key_tags && key_tags.find && key_tags.length ? key_tags.find(function (key) {
 +          adult_block = key_tags && key_tags.find && key_tags.length ? key_tags.find(function (key) {
              return Keys.adult.find(function (word) {
                return key.name.toLowerCase().indexOf(word) >= 0;
              });
-@@ -45564,109 +45718,8 @@
+@@ -48346,110 +48500,8 @@
              data: data
            });
 
 -          if (data.metadata && data.metadata && data.metadata.status && data.metadata.status == 'completed') {
--            _this.rows.push(['metadata_chart', {
+-            _this2.rows.push(['metadata_chart', {
 -              movie: data.movie,
 -              metadata: data.metadata
 -            }]);
 -
 -            if (Lang.selected(['ru', 'uk', 'be'])) {
--              _this.rows.push(['metadata_tags', {
+-              _this2.rows.push(['metadata_tags', {
 -                movie: data.movie,
 -                metadata: data.metadata
 -              }]);
@@ -358,7 +358,7 @@
 -              return episode.original_name = data.movie.original_name || data.movie.name;
 -            });
 -
--            _this.rows.push(['episodes', {
+-            _this2.rows.push(['episodes', {
 -              movie: data.movie,
 -              title: data.episodes.name || Lang.translate('full_series_release'),
 -              results: cameout
@@ -370,19 +370,19 @@
 -            var directors = data.persons.crew.filter(function (member) {
 -              return member.job === 'Director';
 -            });
--            directors.length && _this.rows.push(['persons', {
+-            directors.length && _this2.rows.push(['persons', {
 -              results: directors,
 -              title: Lang.translate('title_producer')
 -            }]);
 -          } // Создаем актеров
 -
 -
--          if (!adult_block && data.persons && data.persons.cast && data.persons.cast.length) _this.rows.push(['persons', {
+-          if (!adult_block && data.persons && data.persons.cast && data.persons.cast.length) _this2.rows.push(['persons', {
 -            results: data.persons.cast,
 -            title: Lang.translate('title_actors')
 -          }]); // Создаем отзывы
 -
--          if (!adult_block && data.discuss) Arrays.insert(_this.rows, data.discuss.result.length ? 2 : _this.rows.length, ['discuss', _objectSpread2(_objectSpread2({}, data.discuss), {}, {
+-          if (!adult_block && data.discuss) Arrays.insert(_this2.rows, data.discuss.result.length ? 2 : _this2.rows.length, ['discuss', _objectSpread2(_objectSpread2({}, data.discuss), {}, {
 -            movie: data.movie,
 -            title: Lang.translate('title_comments'),
 -            results: data.discuss.result || []
@@ -397,28 +397,29 @@
 -              return parseInt(yearA) - parseInt(yearB);
 -            });
 -
--            _this.rows.push(['cards', data.collection]);
+-            _this2.rows.push(['cards', data.collection]);
 -          } // Создаем рекомендации
 -
 -
 -          if (!adult_block && data.recomend && data.recomend.results && data.recomend.results.length) {
 -            data.recomend.title = Lang.translate('title_recomendations');
 -
--            _this.rows.push(['cards', data.recomend]);
+-            _this2.rows.push(['cards', data.recomend]);
 -          } // Создаем похожие
 -
 -
 -          if (!adult_block && data.simular && data.simular.results && data.simular.results.length) {
 -            data.simular.title = Lang.translate('title_similar');
 -
--            _this.rows.push(['cards', data.simular]);
+-            _this2.rows.push(['cards', data.simular]);
 -          } // Добавляем картинку для фона
+-
 +          allowed = watch;
-+          addSections(_this.rows, data); // Добавляем картинку для фона
++          addSections(_this2.rows, data);
 
-
-           _this.html.prepend(Template.elem('img', {
-@@ -45712,7 +45765,44 @@
+           _this2.html.prepend(Template.elem('img', {
+             "class": 'full-start__background'
+@@ -48494,7 +48546,44 @@
                season: season
              });
            }
@@ -428,17 +429,17 @@
 +        function received(name, data) {
 +          if (destroyed || !data.movie) return;
 +          if (!opened) {
-+            // Keep the standard restricted-profile flow until the complete response.
-+            if (!Utils$1.canWatchChildren(TMDB.parsePG(data.movie), permit.profile.age)) return;
-+            _this.props.set('loadingCardVideos', !permit.child && !data.videos);
++            // Preserve the complete-response flow for restricted profiles and Kinopoisk cards.
++            if (ServiceKinopoisk.find(data.movie) || !Utils$1.canWatchChildren(TMDB.parsePG(data.movie), permit.profile.age)) return;
++            _this2.props.set('loadingCardVideos', !permit.child && !data.videos);
 +            openCard(data);
 +            return;
 +          }
 +          if (!allowed) return;
-+          _this.props.set(name, data[name]);
-+          var header = _this.items[0];
++          _this2.props.set(name, data[name]);
++          var header = _this2.items[0];
 +          if (name === 'videos') {
-+            _this.props.set('loadingCardVideos', false);
++            _this2.props.set('loadingCardVideos', false);
 +            if (header && header.setCardVideos) header.setCardVideos();
 +          } else if (name === 'reactions') {
 +            if (header && header.setCardReactions) header.setCardReactions(data[name]);
@@ -450,8 +451,8 @@
 +            var extra = [];
 +            addSections(extra, section);
 +            if (extra.length) {
-+              Array.prototype.push.apply(_this.rows, extra);
-+              _this.appendReadyRows();
++              Array.prototype.push.apply(_this2.rows, extra);
++              _this2.appendReadyRows();
 +            }
 +          }
 +        }
@@ -459,12 +460,12 @@
 +        Api.full(object, openCard, function (status) {
 +          if (destroyed || opened) return;
 +          opened = true;
-+          _this.emit('error', status || { empty: true });
++          _this2.emit('error', status || { empty: true });
 +        }, received);
        },
        onBuild: function onBuild() {
          this.scroll.onScroll = this.emit.bind(this, 'scroll'); // Для планшетов в вертикальном режиме принудительно вызываем скролл
-@@ -45725,17 +45815,8 @@
+@@ -48507,17 +48596,8 @@
        onScroll: function onScroll(position) {
          var _this$html$find;
 
@@ -483,10 +484,11 @@
        },
        onCreateAndAppend: function onCreateAndAppend(component) {
          var name = Arrays.isArray(component) ? component[0] : component;
-@@ -45779,6 +45860,19 @@
+@@ -48560,6 +48640,19 @@
+         this.empty(status);
        }
      }); // Переопределяем билд
-
++
 +    comp.appendReadyRows = function () {
 +      var size = this.tv ? Math.min(this.active + this.view, this.rows.length) : this.rows.length;
 +      var add = this.rows.slice(this.items.length, size);
@@ -499,7 +501,6 @@
 +
 +      Layer.visible(this.scroll.render());
 +    };
-+
+
      comp.build = function (data) {
        this.emit('build', data);
-     };

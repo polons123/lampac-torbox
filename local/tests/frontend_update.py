@@ -9,7 +9,7 @@ import tempfile
 import zipfile
 
 repo = Path(__file__).resolve().parents[2]
-tree = '6fcdfab624f98ac0f7a91244e3d3b637f104a8c2'
+tree = 'cebb2b91bbf832de3b7c81266baf954a91cc9f0c'
 parser = argparse.ArgumentParser()
 parser.add_argument('archive', type=Path)
 parser.add_argument('--theme', type=Path)
@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as folder:
     assert (live / 'tree').read_text() == 'previous' and not (live / 'app.min.js').exists()
     call('install', archive)
     assert (live / 'tree').read_text() == tree and (live / 'user-file').read_text() == 'keep'
-    assert hashlib.sha256((live / 'app.min.js').read_bytes()).hexdigest() == 'c5eeaeeeb2ea9ba4135571682eed78b483a1a599d56a076965ae04caebac2ac3'
+    assert hashlib.sha256((live / 'app.min.js').read_bytes()).hexdigest() == '7e01b336df68223e81db01b76e93ae13a2ca79c2ae43ea8b3eb87ead0846027c'
     assert hashlib.sha256((live / 'index.html').read_bytes()).hexdigest() == 'ba4bb5580bbd9bf6d90b5a13847286a40ad3457e11c4c8eff8a593be37da4b9f'
     inode = live.stat().st_ino
     call('check')
