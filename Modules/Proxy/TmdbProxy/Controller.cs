@@ -231,11 +231,15 @@ public class TmdbProxyController : BaseController
            .Append(host)
            .Append(path);
 
-        var firstArg = true;
+        string serverKey = host.SequenceEqual(tmdbApiHost.AsSpan()) ? CoreInit.conf.cub?.api_key : null;
+        bool useServerKey = !string.IsNullOrWhiteSpace(serverKey);
+        if (useServerKey)
+            uri.Append("?api_key=").Append(Uri.EscapeDataString(serverKey));
+        bool firstArg = !useServerKey;
 
         foreach (var q in query)
         {
-            if (CoreInit.SkipQueryKeys.Contains(q.Key))
+            if (CoreInit.SkipQueryKeys.Contains(q.Key) || (useServerKey && string.Equals(q.Key, "api_key", StringComparison.OrdinalIgnoreCase)))
                 continue;
 
             var values = q.Value;
@@ -249,7 +253,7 @@ public class TmdbProxyController : BaseController
                     continue;
 
                 uri.Append(firstArg ? '?' : '&');
-                uri.Append(q.Key).Append('=').Append(value);
+                uri.Append(Uri.EscapeDataString(q.Key)).Append('=').Append(Uri.EscapeDataString(value));
                 firstArg = false;
             }
         }
