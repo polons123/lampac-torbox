@@ -45,7 +45,7 @@ public class ModInit : IModuleLoaded
             basetag = true,
             index = "lampa-main/index.html",
             git = "yumata/lampa",
-            tree = "cebb2b91bbf832de3b7c81266baf954a91cc9f0c",
+            tree = "6e34cbbbc8c07118c2610ee29a9218ed0801e01f",
             limit_map = new List<WafLimitRootMap>()
             {
                 new("^/(extensions|testaccsdb|msx/)", new WafLimitMap { limit = 10, second = 1 })

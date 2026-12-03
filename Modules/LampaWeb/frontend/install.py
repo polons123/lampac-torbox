@@ -9,10 +9,10 @@ import sys
 import tempfile
 import zipfile
 
-TREE = "cebb2b91bbf832de3b7c81266baf954a91cc9f0c"
+TREE = "6e34cbbbc8c07118c2610ee29a9218ed0801e01f"
 APP = ("app.min.js", "progressive-film-card",
-       "5f997ce69aefa8ccc49765571d1a9c1bb65d9b53dd82d134df6cd93c660796eb",
-       "7e01b336df68223e81db01b76e93ae13a2ca79c2ae43ea8b3eb87ead0846027c")
+       "07c92fb88bbb46e199ebe8245f8f88971874fc53db206506cb5763ac91be3192",
+       "544efa87d86b189f71999e217435e64dbd58d6b8d8135758fb2bf0eadeb1fdcd")
 INDEX = ("index.html", "stable-app-url",
          "01f7cc1af819580089f0008667d9249e511a168eb0e1d2bdf539b1795b6c23a5",
          "ba4bb5580bbd9bf6d90b5a13847286a40ad3457e11c4c8eff8a593be37da4b9f")
