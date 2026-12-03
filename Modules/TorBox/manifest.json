@@ -11,6 +11,7 @@
     "Inventory.cs",
     "Delete.cs",
     "Airlock.cs",
-    "Updates.cs"
+    "Updates.cs",
+    "TorBoxInfuseLibrary.cs"
   ]
 }
