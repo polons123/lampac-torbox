@@ -275,10 +275,8 @@
                     }};
                 }),function () {actions(c);});
             }});
-            if(c.place==='box') rows.push({title:'Управление TorBox',run:function () {
-                Lampa.Activity.push({component:'my_torbox',title:'Мой TorBox',page:1});
-            }});
-            rows.push({title:'Удалить',subtitle:names[c.place],run:function () {confirmRemoval(c);}});
+            if(c.place==='box' && window.lampac_torbox_panel) window.lampac_torbox_panel(c,rows,current,back,reload,function(){ if(current()) actions(c); });
+            rows.push({title:c.place==='box'?'Удалить из TorBox':'Удалить',subtitle:names[c.place],run:function () {confirmRemoval(c);}});
             select(c.title,rows,back);
         }
         function catalogKey(d) {

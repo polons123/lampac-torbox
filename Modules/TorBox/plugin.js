@@ -298,7 +298,8 @@
   window.lampac_torbox_file_timeline = function (hash, fileId) {
     return fileTimeline({hash: hash}, {id: fileId}, playbackProfile());
   };
-  function play(t, file, back, g, offered, profile) {
+  var selectedLibraryCard;
+    function play(t, file, back, g, offered, profile) {
     if (profile !== playbackProfile()) return;
     var metrics = window.lampacPlaybackMetrics;
     var measurement = metrics && metrics.begin(offered);
@@ -306,10 +307,16 @@
     request('play', { id: t.id, file: file.id }, function (j) {
       if (g !== generation || profile !== playbackProfile()) return;
       // Lampa selects player_torrent when torrent_hash is present.
-      var cell = { url: j.url, title: file.name, timeline: fileTimeline(t, file, profile), torrent_hash: t.hash || ('torbox-' + t.id) };
+      var movie = infuseMovie(t);
+        var selected = selectedLibraryCard;
+        if (selected && selected.id === t.id && selected.identity === keyIdentity()) {
+          movie = movie || { title: selected.title };
+          if (!movie.poster_path) movie.poster_path = selected.poster;
+        }
+        var cell = { url: j.url, card: movie, first_title: movie && (movie.title || movie.name), filename: file.name, season: file.season, episode: file.episode, title: file.name, timeline: fileTimeline(t, file, profile), torrent_hash: t.hash || ('torbox-' + t.id) };
       if (measurement) metrics.resolved(measurement, cell);
       if (window.lampyrisTorBoxQueue && Lampa.Storage.field('player_torrent') === 'tvos') {
-        window.lampyrisTorBoxQueue(cell, file, (t.files || []).filter(video), infuseMovie(t), function (f) {
+        window.lampyrisTorBoxQueue(cell, file, (t.files || []).filter(video), movie, function (f) {
           return fileTimeline(t, f, profile);
         }, function (id, done, fail) {
           if (profile !== playbackProfile()) return fail();
@@ -327,7 +334,7 @@
   function infuseMovie(torrent) {
     var film = torrent.film;
     if (!film) return null;
-    var movie = { id: film.tmdb_id || 0, title: film.title, original_title: film.original_title || film.title };
+    var movie = { poster_path: film.poster_path, img: film.poster_path ? Lampa.Api.img(film.poster_path, "w500") : torrent.poster, id: film.tmdb_id || 0, title: film.title, original_title: film.original_title || film.title };
     if (film.media_type === 'tv') {
       movie.name = film.title; movie.original_name = film.original_title || film.title;
       movie.first_air_date = film.year ? film.year + '-01-01' : '0000-01-01';
@@ -664,7 +671,7 @@
                   preparing = false;
                   if (!valid()) return;
                   var film = result.film || {};
-                  var movie = { id: film.tmdb_id, name: film.title, title: film.title, original_name: film.original_title || film.title,
+                  var movie = { poster_path: film.poster_path, img: film.poster_path ? Lampa.Api.img(film.poster_path, "w500") : torrent.poster, id: film.tmdb_id, name: film.title, title: film.title, original_name: film.original_title || film.title,
                     original_title: film.original_title, media_type: 'tv' };
                   window.lampac_torbox_series_play(response, {}, movie);
                 }, function () { preparing = false; if (valid()) back(); });
@@ -692,6 +699,44 @@
       choose('Обновления сериалов', rows, back);
     }, function () { if (valid()) back(); });
   }
+  window.lampac_torbox_panel = function(card, rows, current, back, reload, reopen) {
+    var identity = keyIdentity(), item = null, quota = null, changing = false;
+    function valid() { return current() && keyIdentity() === identity; }
+    function openList(active) { Lampa.Activity.push({component:'my_torbox', title:active?'Активные загрузки':'Мой TorBox', page:1, active:active}); }
+    rows.push({title:'Активные загрузки',run:function(){ openList(true); }},
+        {title:'Вся библиотека TorBox',run:function(){ openList(false); }},
+        {title:'Обновить список',run:reload}, {title:'Обновления сериалов',run:function(){ openSeasonUpdates(back); }});
+    var tag = 'tb-panel-' + (++panelSerial);
+    rows.push({title:'<span class="'+tag+'-action">Airlock</span>',subtitle:'<span role="status" class="'+tag+'-quota">Airlocked Data · получаю сведения…</span>',run:function(){
+        if (!valid()) return back();
+        if (!item || !quota || !quota.scope || typeof item.airlocked !== 'boolean') { Lampa.Noty.show('Сведения Airlock пока недоступны'); return reopen(); }
+        if (changing) return;
+        changing = true;
+        request('airlock', {id:item.id, enabled:!item.airlocked, scope:quota.scope}, function(j){
+            changing=false; if (!valid()) return;
+            if (!j.confirmed || j.airlocked !== !item.airlocked) Lampa.Noty.show('TorBox не подтвердил изменение Airlock');
+            reopen();
+        },function(msg){ changing=false; if(valid()){ Lampa.Noty.show(msg); reopen(); } },true);
+    }});
+    if (card.hash && Lampa.Torserver && Lampa.Torserver.url()) rows.push({title:'Удалить из TorrServer',run:function(){
+        choose('Удалить из TorrServer «'+escaped(card.title)+'»?', [{title:'Отмена',run:reopen},{title:'Удалить из TorrServer',run:function(){
+            if(valid()) Lampa.Torserver.remove(card.hash,reload,function(){ Lampa.Noty.show('Не удалось удалить раздачу из TorrServer'); back(); });
+        }}],reopen);
+    }});
+    request('item?id='+encodeURIComponent(card.box_id),null,function(j){
+        if (!valid()) return;
+        if (j.data && String(j.data.id)===String(card.box_id) && String(j.data.hash).toLowerCase()===String(card.hash).toLowerCase()) item=j.data;
+        $('.'+tag+'-action').text(item && typeof item.airlocked==='boolean' ? (item.airlocked?'Отключить Airlock':'Включить Airlock') : 'Airlock недоступен');
+    },function(){ $('.'+tag+'-action').text('Airlock недоступен'); },true);
+    request('airlock/info',null,function(j){
+        if (!valid()) return;
+        function gb(v){ return (v/1073741824).toFixed(2)+' ГБ'; }
+        var ok=['remaining_bytes','used_bytes','limit_bytes'].every(function(k){return Number.isFinite(j[k]) && j[k]>=0;});
+        quota=ok?j:null;
+        $('.'+tag+'-quota').text(ok?'Airlocked Data · свободно '+gb(j.remaining_bytes)+' · занято '+gb(j.used_bytes)+' из '+gb(j.limit_bytes):'Airlocked Data · сведения недоступны');
+    },function(){ $('.'+tag+'-quota').text('Airlocked Data · сведения недоступны'); },true);
+};
+var panelSerial = 0;
   function Library(object) {
     Lampa.InteractionCategory.call(this, object);
     var self = this;
@@ -820,6 +865,7 @@
       };
       card.onEnter = function () {
         if (data.torboxAction) return data.torboxAction();
+          selectedLibraryCard = { id: t.id, identity: keyIdentity(), title: (t.film && t.film.title) || posterName(t.name).titles[0] || data.title, poster: data.poster_path };
         originController = 'content';
         item(t.id, function () { Lampa.Controller.toggle('content'); }, g);
       };
@@ -852,6 +898,14 @@
           });
           if (t.ready) actions.push({ title: 'Сохранить в Infuse', run: function () { infuseItem(t.id, back, g); } });
           actions.push({ title: 'Уточнить фильм или сериал', run: function () { clarifyFilm(t, reload, back, function () { return alive && libraryIdentity === keyIdentity(); }); } });
+          if (t.hash && Lampa.Torserver && Lampa.Torserver.url()) actions.push({ title: 'Удалить из TorrServer', run: function () {
+            choose('Удалить из TorrServer «' + escaped(title) + '»?', [
+              { title: 'Отмена', run: back },
+              { title: 'Удалить из TorrServer', run: function () {
+                Lampa.Torserver.remove(t.hash, back, function () { back(); Lampa.Noty.show('Не удалось удалить раздачу из TorrServer'); });
+              } }
+            ], back);
+          } });
           actions.push({ title: 'Удалить из TorBox', run: function () {
             var title = t.film && t.film.title || t.name;
             choose('Удалить «' + escaped(title) + '»?', [
@@ -916,7 +970,7 @@
     Lampa.Torserver.add({
       link: torrentLink(torrent) || 'magnet:?xt=urn:btih:' + hash,
       title: title ? [title, original].filter(Boolean).join(' / ') : torrent.Title || torrent.title || hash,
-      poster: movie && movie.img || torrent.poster,
+      poster: movie && (movie.img || (movie.poster_path && Lampa.Api.img(movie.poster_path, "w500"))) || torrent.poster,
       data: movie ? { lampa: true, movie: movie } : null
     }, function () { busy = false; Lampa.Noty.show('Раздача добавлена в TorrServer'); },
     function () { busy = false; Lampa.Noty.show('Не удалось добавить раздачу в TorrServer'); });
@@ -962,7 +1016,7 @@
     function cell(row) {
       var title = (info.title ? info.title + ' · ' : '') + (row.title || (row.season + ' сезон · ' + row.episode + ' серия'));
       var identity = movie.original_name || movie.original_title || movie.id || info.title;
-      return { title: title, season: row.season, episode: row.episode, voice_name: info.selection + (info.release ? ' · Раздача: ' + info.release : ''),
+      return { card: movie, first_title: movie.name || movie.title || info.title, episode_name: row.title, title: title, season: row.season, episode: row.episode, voice_name: info.selection + (info.release ? ' · Раздача: ' + info.release : ''),
         torbox_session: run.session, isonline: true, quality: {}, hls_manifest_timeout: 60000,
         timeline: Lampa.Timeline.view(Lampa.Utils.hash([row.season, row.season > 10 ? ':' : '', row.episode, identity].join('')),
           Lampa.Timeline.link ? Lampa.Timeline.link(movie, row.season, row.episode) : null) };

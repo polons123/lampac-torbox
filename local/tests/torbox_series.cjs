@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const source=fs.readFileSync(require('path').join(__dirname,'../../Modules/TorBox/plugin.js'),'utf8');
-const block=source.slice(source.indexOf('  function openSeasonUpdates(back) {'),source.indexOf('  function Library(object) {'));
+const block=source.slice(source.indexOf('  function openSeasonUpdates(back) {'),source.indexOf('  window.lampac_torbox_panel ='));
 let menus=[],activity={},forgot=[],deleted=false,calls=[];
 const watch={id:'A'.repeat(64),title:'Mock Show',season:1,episode:2,selection:'720p'};
 const ctx={generation:1,begin:()=>1,keyIdentity:()=> 'fixture',escaped:s=>s,Lampa:{Activity:{active:()=>activity},Noty:{show:()=>{}}},
