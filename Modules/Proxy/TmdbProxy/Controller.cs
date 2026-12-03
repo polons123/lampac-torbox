@@ -95,12 +95,7 @@ public class TmdbProxyController : BaseController
 
     #region API
     [HttpGet]
-    [Staticache(
-        always: true,
-        setHeadersNoCache: true,
-        skipUids: true,
-        queryKeys = [".*"]
-    )]
+    [LampyrisCaching.PublicCatalogCache]
     [Route("tmdb/api/{*suffix}")]
     async public Task TmdbAPI()
     {
@@ -148,7 +143,7 @@ public class TmdbProxyController : BaseController
 
     #region IMG
     [HttpGet]
-    [Staticache(always: true)]
+    [LampyrisCaching.PublicCatalogCache]
     [Route("tmdb/img/{*suffix}")]
     async public Task TmdbIMG()
     {
@@ -173,7 +168,8 @@ public class TmdbProxyController : BaseController
 
         if (result.success)
         {
-            if (result.response.StatusCode == HttpStatusCode.OK)
+            HttpContext.Response.StatusCode = (int)result.response.StatusCode;
+                if (result.response.StatusCode == HttpStatusCode.OK)
             {
                 proxyManager?.Success();
 
@@ -201,7 +197,8 @@ public class TmdbProxyController : BaseController
         else
         {
             proxyManager?.Refresh();
-            HttpContext.Response.StatusCode = StatusCodes.Status302Found;
+            if (result.response?.StatusCode == HttpStatusCode.NotFound) { HttpContext.Response.StatusCode = 404; HttpContext.Response.ContentType = "application/octet-stream"; return; }
+                HttpContext.Response.StatusCode = StatusCodes.Status302Found;
             HttpContext.Response.Redirect(uri);
         }
     }

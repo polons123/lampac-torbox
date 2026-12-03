@@ -5,6 +5,7 @@
     "Controller.cs",
     "Model.cs",
     "ModInit.cs",
-    "ModuleConf.cs"
+    "ModuleConf.cs",
+    "PublicCatalogCache.cs"
   ]
 }
